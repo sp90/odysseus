@@ -483,6 +483,7 @@ def test_generic_endpoint_error_message_preserves_probe_error():
 
 class TestDockerLoopbackRewrite:
     def test_rewrites_loopback_when_in_docker(self, monkeypatch):
+        monkeypatch.setattr(model_routes, "_container_loopback_reachable", lambda base_url: False)
         monkeypatch.setattr(model_routes, "_docker_host_gateway_reachable", lambda: True)
         assert (model_routes._rewrite_loopback_for_docker("http://localhost:1234/v1")
                 == "http://host.docker.internal:1234/v1")
@@ -490,12 +491,14 @@ class TestDockerLoopbackRewrite:
                 == "http://host.docker.internal:1234/v1")
 
     def test_no_rewrite_when_not_in_docker(self, monkeypatch):
+        monkeypatch.setattr(model_routes, "_container_loopback_reachable", lambda base_url: False)
         monkeypatch.setattr(model_routes, "_docker_host_gateway_reachable", lambda: False)
         assert (model_routes._rewrite_loopback_for_docker("http://localhost:1234/v1")
                 == "http://localhost:1234/v1")
 
     def test_non_loopback_untouched_even_in_docker(self, monkeypatch):
         # Cloud and LAN hosts must never be rewritten or they would break.
+        monkeypatch.setattr(model_routes, "_container_loopback_reachable", lambda base_url: False)
         monkeypatch.setattr(model_routes, "_docker_host_gateway_reachable", lambda: True)
         assert (model_routes._rewrite_loopback_for_docker("https://api.openai.com/v1")
                 == "https://api.openai.com/v1")
