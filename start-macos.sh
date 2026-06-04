@@ -134,18 +134,43 @@ if [ ! -d venv ]; then
   "$PY" -m venv venv
 fi
 VENV_PY="./venv/bin/python3"
-echo "▶ Installing Python packages (first run downloads a few — can take a few minutes)…"
-"$VENV_PY" -m pip install --quiet --upgrade pip
-# Not --quiet: this is the slow step, so show progress (and any real errors).
-"$VENV_PY" -m pip install -r requirements.txt
 
-# chromadb-client (HTTP-only) conflicts with the full chromadb package. If
-# it got installed (e.g., from an older requirements-optional.txt), remove
-# it to prevent ChromaDB from silently failing in HTTP-only mode.
-if "$VENV_PY" -m pip show chromadb-client >/dev/null 2>&1; then
-  echo "▶ Cleaning up conflicting chromadb-client package…"
-  "$VENV_PY" -m pip uninstall -y chromadb-client
-  "$VENV_PY" -m pip install --force-reinstall chromadb
+# Check if packages need to be installed/updated based on requirements.txt hash
+REQ_HASH=""
+if [ -f requirements.txt ]; then
+  REQ_HASH=$("$VENV_PY" -c "import hashlib; print(hashlib.md5(open('requirements.txt', 'rb').read()).hexdigest())" 2>/dev/null || echo "")
+fi
+
+HASH_FILE="venv/.requirements.hash"
+NEEDS_INSTALL=true
+if [ -f "$HASH_FILE" ] && [ -n "$REQ_HASH" ]; then
+  SAVED_HASH=$(cat "$HASH_FILE" 2>/dev/null || echo "")
+  if [ "$SAVED_HASH" = "$REQ_HASH" ]; then
+    NEEDS_INSTALL=false
+  fi
+fi
+
+if [ "$NEEDS_INSTALL" = true ]; then
+  echo "▶ Installing Python packages (first run downloads a few — can take a few minutes)…"
+  "$VENV_PY" -m pip install --quiet --upgrade pip
+  # Not --quiet: this is the slow step, so show progress (and any real errors).
+  "$VENV_PY" -m pip install -r requirements.txt
+
+  # chromadb-client (HTTP-only) conflicts with the full chromadb package. If
+  # it got installed (e.g., from an older requirements-optional.txt), remove
+  # it to prevent ChromaDB from silently failing in HTTP-only mode.
+  if "$VENV_PY" -m pip show chromadb-client >/dev/null 2>&1; then
+    echo "▶ Cleaning up conflicting chromadb-client package…"
+    "$VENV_PY" -m pip uninstall -y chromadb-client
+    "$VENV_PY" -m pip install --force-reinstall chromadb
+  fi
+
+  # Save requirements hash on successful installation
+  if [ -n "$REQ_HASH" ]; then
+    echo "$REQ_HASH" > "$HASH_FILE"
+  fi
+else
+  echo "  ✓ Python packages up to date (requirements.txt unchanged)"
 fi
 
 # 4. First-run setup: creates data dirs and prints an initial admin password

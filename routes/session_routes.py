@@ -11,7 +11,7 @@ from core.session_manager import SessionManager
 from core.models import ChatMessage
 from src.request_models import SessionResponse
 from core.database import Session as DbSession, SessionLocal, Document, GalleryImage
-from src.auth_helpers import get_current_user, effective_user
+from src.auth_helpers import get_current_user, effective_user, _auth_disabled
 
 
 def _sanitize_export_filename(name: str) -> str:
@@ -51,6 +51,8 @@ def _verify_session_owner(request: Request, session_id: str, session_manager=Non
     ``session_manager`` is optional and defaults to ``None`` so existing callers
     that only care about persisted sessions keep their exact prior behavior.
     """
+    if _auth_disabled():
+        return
     user = effective_user(request)
     if not user:
         raise HTTPException(403, "Authentication required")
@@ -627,9 +629,10 @@ def setup_session_routes(session_manager: SessionManager, config: dict, webhook_
         db = SessionLocal()
         try:
             q = db.query(DbSession).filter(DbSession.archived == True)
-            if not user:
-                raise HTTPException(403, "Authentication required")
-            q = q.filter(DbSession.owner == user)
+            if not _auth_disabled():
+                if not user:
+                    raise HTTPException(403, "Authentication required")
+                q = q.filter(DbSession.owner == user)
             if search:
                 safe_search = search.replace('%', r'\%').replace('_', r'\_')
                 q = q.filter(DbSession.name.ilike(f"%{safe_search}%", escape='\\'))

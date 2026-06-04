@@ -107,6 +107,9 @@ def clear_active_document(doc_id: Optional[str] = None) -> bool:
 
 
 def _owned_document_query(query, Document, owner: Optional[str]):
+    from src.auth_helpers import _auth_disabled
+    if _auth_disabled():
+        return query
     if owner is None:
         # A bare Python `False` is not a valid SQL expression — SQLAlchemy 1.4
         # deprecates it and 2.0 raises ArgumentError. Use the SQL `false()`
