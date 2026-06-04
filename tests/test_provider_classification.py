@@ -42,6 +42,9 @@ class TestDetectProvider:
         ("https://api.groq.com/openai/v1", "groq"),
         ("http://localhost:11434/api", "ollama"),
         ("https://ollama.com", "ollama"),
+        ("http://localhost:1234/v1", "lmstudio"),
+        ("http://127.0.0.1:1234", "lmstudio"),
+        ("http://lmstudio-server/v1", "lmstudio"),
         # xAI, DeepSeek and Gemini's OpenAI-compatible surface are NOT
         # special-cased — they speak the OpenAI dialect, so the generic
         # "openai" path is correct, not a missed provider.
@@ -91,6 +94,8 @@ class TestProviderLabel:
         ("https://api.together.ai/v1", "Together"),
         ("https://api.fireworks.ai/inference/v1", "Fireworks"),
         ("http://localhost:11434/api", "Ollama"),
+        ("http://localhost:1234/v1", "LM Studio"),
+        ("http://127.0.0.1:1234", "LM Studio"),
     ])
     def test_known_labels(self, url, expected):
         assert _provider_label(url) == expected

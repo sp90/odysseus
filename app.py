@@ -820,9 +820,15 @@ async def runtime_info() -> Dict[str, object]:
         or os.getenv("OLLAMA_URL")
         or ("http://host.docker.internal:11434/v1" if in_docker else "http://127.0.0.1:11434/v1")
     )
+    lmstudio_url = (
+        os.getenv("LM_STUDIO_BASE_URL")
+        or os.getenv("LM_STUDIO_URL")
+        or ("http://host.docker.internal:1234/v1" if in_docker else "http://127.0.0.1:1234/v1")
+    )
     return {
         "in_docker": in_docker,
         "ollama_base_url": ollama_url,
+        "lmstudio_base_url": lmstudio_url,
     }
 
 # ========= LIFECYCLE =========

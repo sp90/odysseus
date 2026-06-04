@@ -170,6 +170,21 @@ def _is_ollama_native_url(url: str) -> bool:
     return local_ollama_host and (path == "/api" or path.startswith("/api/"))
 
 
+def _is_lmstudio_url(url: str) -> bool:
+    """Return True if url points to LM Studio (port 1234 or lmstudio in hostname)."""
+    if not url:
+        return False
+    try:
+        if "://" not in url:
+            url = "http://" + url
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        return parsed.port == 1234 or "lmstudio" in host
+    except Exception:
+        return False
+
+
+
 def _ollama_api_root(url: str) -> str:
     """Return a native Ollama API root such as https://ollama.com/api."""
     url = (url or "").strip().rstrip("/")
@@ -308,6 +323,8 @@ def _detect_provider(url: str) -> str:
     """
     if _is_ollama_native_url(url):
         return "ollama"
+    if _is_lmstudio_url(url):
+        return "lmstudio"
     if _host_match(url, "anthropic.com"):
         return "anthropic"
     if _host_match(url, "openrouter.ai"):
@@ -331,6 +348,7 @@ def _provider_label(url: str) -> str:
     """Human-friendly provider name for error messages."""
     if not url:
         return "provider"
+    if _is_lmstudio_url(url): return "LM Studio"
     if _host_match(url, "anthropic.com"): return "Anthropic"
     if _host_match(url, "ollama.com"): return "Ollama Cloud"
     if _host_match(url, "x.ai"): return "xAI"
@@ -1166,7 +1184,7 @@ async def stream_llm(url: str, model: str, messages: List[Dict], temperature: fl
         }
         if _restricts_temperature(model):
             payload.pop("temperature", None)
-        if provider not in {"openrouter", "groq"}:
+        if provider not in {"openrouter", "groq", "lmstudio"}:
             payload["stream_options"] = {"include_usage": True}
         if max_tokens and max_tokens > 0:
             tok_key = "max_completion_tokens" if _uses_max_completion_tokens(model) else "max_tokens"

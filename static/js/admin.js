@@ -788,6 +788,17 @@ function initEndpointForm() {
     return 'http://127.0.0.1:11434/v1';
   }
 
+  async function _defaultLmStudioUrl() {
+    try {
+      const res = await fetch('/api/runtime', { credentials: 'same-origin' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.lmstudio_base_url) return data.lmstudio_base_url;
+      }
+    } catch (_) {}
+    return 'http://127.0.0.1:1234/v1';
+  }
+
   function _renderEndpointTestResult(msg, res, d) {
     if (res.ok && d.status === 'empty') {
       msg.textContent = 'Online — no models found';
@@ -993,6 +1004,22 @@ function initEndpointForm() {
       const msg = _endpointMsg('local');
       if (msg) {
         msg.innerHTML = '<span style="font-size:11px;opacity:0.55;">Ollama ready to test.</span>';
+        msg.className = '';
+      }
+    });
+  }
+
+  const lmStudioBtn = el('adm-epLmStudioBtn');
+  if (lmStudioBtn) {
+    lmStudioBtn.addEventListener('click', async () => {
+      const input = el('adm-epLocalUrl');
+      if (input) {
+        input.value = await _defaultLmStudioUrl();
+        input.focus();
+      }
+      const msg = _endpointMsg('local');
+      if (msg) {
+        msg.innerHTML = '<span style="font-size:11px;opacity:0.55;">LM Studio ready to test.</span>';
         msg.className = '';
       }
     });
